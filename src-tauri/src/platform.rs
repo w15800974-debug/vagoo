@@ -104,6 +104,23 @@ fn gsettings(args: &[&str]) -> Result<String, String> {
     }
 }
 
+/// Formats a string as a GVariant single-quoted literal for `gsettings set`.
+#[cfg(target_os = "linux")]
+fn gvariant_string(s: &str) -> String {
+    format!("'{}'", s.replace('\\', "\\\\").replace('\'', "\\'"))
+}
+
+/// Builds a shell-safe command line for GNOME custom keybindings.
+#[cfg(target_os = "linux")]
+fn gnome_command(exe: &std::path::Path) -> String {
+    let path = exe.display().to_string();
+    if path.chars().all(|c| c.is_ascii_alphanumeric() || "/._-+:@".contains(c)) {
+        format!("{path} --toggle")
+    } else {
+        format!("'{}' --toggle", path.replace('\'', "'\\''"))
+    }
+}
+
 /// GNOME on Wayland ignores application key grabs, so we own a "custom keybinding" instead.
 #[cfg(target_os = "linux")]
 fn register_gnome(hotkey: &str) -> Result<(), String> {
@@ -117,10 +134,10 @@ fn register_gnome(hotkey: &str) -> Result<(), String> {
     }
     let schema = format!("{LIST}.custom-keybinding:{PATH}");
     let exe = std::env::current_exe().map_err(|e| e.to_string())?;
-    let command = format!("\"{}\" --toggle", exe.display());
-    gsettings(&["set", &schema, "name", "Vagoo"])?;
-    gsettings(&["set", &schema, "command", &command])?;
-    gsettings(&["set", &schema, "binding", &gnome_accel(hotkey)])?;
+    let command = gnome_command(&exe);
+    gsettings(&["set", &schema, "name", &gvariant_string("Vagoo")])?;
+    gsettings(&["set", &schema, "command", &gvariant_string(&command)])?;
+    gsettings(&["set", &schema, "binding", &gvariant_string(&gnome_accel(hotkey))])?;
     Ok(())
 }
 
@@ -141,4 +158,31 @@ pub fn register_hotkey(app: &AppHandle, hotkey: &str) -> Result<(), String> {
         })
         .map_err(|e| format!("این میانبر قابل ثبت نیست (شاید برنامه‌ی دیگری از آن استفاده می‌کند): {e}"))?;
     Ok(())
+}
+
+#[cfg(all(test, target_os = "linux"))]
+mod tests {
+    use super::{gnome_command, gvariant_string};
+    use std::path::Path;
+
+    #[test]
+    fn formats_gnome_command_and_gvariant_strings() {
+        let cmd = gnome_command(Path::new("/usr/bin/vagoo"));
+        assert_eq!(cmd, "/usr/bin/vagoo --toggle");
+        assert_eq!(gvariant_string(&cmd), "'/usr/bin/vagoo --toggle'");
+
+        let spaced = gnome_command(Path::new("/home/user/My Apps/vagoo"));
+        assert_eq!(spaced, "'/home/user/My Apps/vagoo' --toggle");
+        assert_eq!(
+            gvariant_string(&spaced),
+            "'\\'/home/user/My Apps/vagoo\\' --toggle'"
+        );
+
+        let quoted = gnome_command(Path::new("/home/user/a'b\\c/vagoo"));
+        assert_eq!(quoted, "'/home/user/a'\\''b\\c/vagoo' --toggle");
+        assert_eq!(
+            gvariant_string(&quoted),
+            "'\\'/home/user/a\\'\\\\\\'\\'b\\\\c/vagoo\\' --toggle'"
+        );
+    }
 }

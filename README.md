@@ -12,9 +12,9 @@
 
 | سیستم | دانلود مستقیم |
 |---|---|
-| اوبونتو (`.deb`) | [Vagoo_1.0.0_amd64.deb](https://github.com/w15800974-debug/vagoo/releases/download/v1.0.0/Vagoo_1.0.0_amd64.deb) |
-| ویندوز — نصاب | [Vagoo_1.0.0_x64-setup.exe](https://github.com/w15800974-debug/vagoo/releases/download/v1.0.0/Vagoo_1.0.0_x64-setup.exe) |
-| ویندوز — پرتابل | [Vagoo_1.0.0_x64-portable.zip](https://github.com/w15800974-debug/vagoo/releases/download/v1.0.0/Vagoo_1.0.0_x64-portable.zip) |
+| اوبونتو (`.deb`) | [Vagoo_1.0.1_amd64.deb](https://github.com/w15800974-debug/vagoo/releases/download/v1.0.1/Vagoo_1.0.1_amd64.deb) |
+| ویندوز — نصاب | [Vagoo_1.0.1_x64-setup.exe](https://github.com/w15800974-debug/vagoo/releases/download/v1.0.1/Vagoo_1.0.1_x64-setup.exe) |
+| ویندوز — پرتابل | [Vagoo_1.0.1_x64-portable.zip](https://github.com/w15800974-debug/vagoo/releases/download/v1.0.1/Vagoo_1.0.1_x64-portable.zip) |
 
 ## امکانات
 
@@ -40,7 +40,7 @@
 ## اوبونتو و Wayland
 
 ```bash
-sudo apt install ./Vagoo_1.0.0_amd64.deb
+sudo apt install ./Vagoo_1.0.1_amd64.deb
 ```
 
 پس از نصب یک بار خروج و ورود کنید. نکته‌های فنی:

@@ -42,19 +42,21 @@ jobs:
       - name: Collect Linux package
         if: matrix.name == 'linux'
         run: |
+          VERSION=$(node -p "require('./package.json').version")
           mkdir out
-          cp src-tauri/target/release/bundle/deb/*.deb out/Vagoo_${{ '1.0.0' }}_amd64.deb
+          cp src-tauri/target/release/bundle/deb/*.deb "out/Vagoo_${VERSION}_amd64.deb"
           dpkg-deb -I out/*.deb
           dpkg-deb -c out/*.deb
       - name: Collect Windows installer and portable build
         if: matrix.name == 'windows'
         shell: pwsh
         run: |
+          $version = node -p "require('./package.json').version"
           New-Item -ItemType Directory out, portable | Out-Null
-          Copy-Item src-tauri/target/release/bundle/nsis/*-setup.exe out/Vagoo_1.0.0_x64-setup.exe
+          Copy-Item src-tauri/target/release/bundle/nsis/*-setup.exe "out/Vagoo_${version}_x64-setup.exe"
           Copy-Item src-tauri/target/release/vagoo.exe portable/Vagoo.exe
           Copy-Item LICENSE portable/
-          Compress-Archive -Path portable/* -DestinationPath out/Vagoo_1.0.0_x64-portable.zip
+          Compress-Archive -Path portable/* -DestinationPath "out/Vagoo_${version}_x64-portable.zip"
           Get-ChildItem out
       - uses: actions/upload-artifact@v4
         with:
