@@ -1,0 +1,82 @@
+name: Build and Release
+
+on:
+  push:
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-22.04
+            name: linux
+            bundles: deb
+          - os: windows-latest
+            name: windows
+            bundles: nsis
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      - name: Install Linux dependencies
+        if: matrix.name == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev libasound2-dev libssl-dev
+      - run: npm ci
+      - run: npx tauri build --bundles ${{ matrix.bundles }}
+      - name: Collect Linux package
+        if: matrix.name == 'linux'
+        run: |
+          mkdir out
+          cp src-tauri/target/release/bundle/deb/*.deb out/Vagoo_${{ '1.0.0' }}_amd64.deb
+          dpkg-deb -I out/*.deb
+          dpkg-deb -c out/*.deb
+      - name: Collect Windows installer and portable build
+        if: matrix.name == 'windows'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory out, portable | Out-Null
+          Copy-Item src-tauri/target/release/bundle/nsis/*-setup.exe out/Vagoo_1.0.0_x64-setup.exe
+          Copy-Item src-tauri/target/release/vagoo.exe portable/Vagoo.exe
+          Copy-Item LICENSE portable/
+          Compress-Archive -Path portable/* -DestinationPath out/Vagoo_1.0.0_x64-portable.zip
+          Get-ChildItem out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vagoo-${{ matrix.name }}
+          path: out/*
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          (cd out && sha256sum * > SHA256SUMS.txt)
+          gh release create "$GITHUB_REF_NAME" out/* --title "واگو (Vagoo) $GITHUB_REF_NAME" --notes-file .github/release-notes.md

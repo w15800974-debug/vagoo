@@ -1,0 +1,46 @@
+[package]
+name = "vagoo"
+version = "1.0.0"
+description = "Vagoo - Persian/English speech to text"
+authors = ["Ali Hajjian"]
+license = "MIT"
+repository = "https://github.com/w15800974-debug/vagoo"
+edition = "2021"
+
+[lib]
+name = "vagoo_lib"
+crate-type = ["rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["tray-icon", "image-png"] }
+tauri-plugin-global-shortcut = "2"
+tauri-plugin-single-instance = "2"
+tauri-plugin-dialog = "2"
+tauri-plugin-opener = "2"
+tauri-plugin-autostart = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["sync", "time", "macros", "rt-multi-thread"] }
+futures-util = { version = "0.3", features = ["sink"] }
+reqwest = { version = "0.12", features = ["json", "socks"] }
+reqwest-websocket = "0.5"
+base64 = "0.22"
+cpal = "0.15"
+arboard = "3"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+gtk = "0.18"
+evdev = "0.12"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_UI_WindowsAndMessaging", "Win32_UI_Input_KeyboardAndMouse"] }
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+panic = "unwind"
+strip = true

@@ -1,0 +1,79 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Vagoo",
+  "mainBinaryName": "vagoo",
+  "version": "1.0.0",
+  "identifier": "io.github.alihajjian.vagoo",
+  "build": {
+    "beforeBuildCommand": "npm run build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "واگو — Vagoo",
+        "width": 940,
+        "height": 700,
+        "minWidth": 640,
+        "minHeight": 520,
+        "center": true,
+        "visible": false
+      },
+      {
+        "label": "pill",
+        "title": "Vagoo Pill",
+        "url": "index.html#pill",
+        "width": 360,
+        "height": 128,
+        "decorations": false,
+        "transparent": true,
+        "shadow": false,
+        "resizable": true,
+        "minWidth": 360,
+        "maxWidth": 360,
+        "minHeight": 128,
+        "maxHeight": 128,
+        "maximizable": false,
+        "minimizable": false,
+        "alwaysOnTop": true,
+        "visibleOnAllWorkspaces": true,
+        "skipTaskbar": true,
+        "focus": false,
+        "focusable": false,
+        "visible": false
+      }
+    ],
+    "security": { "csp": null }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["deb", "nsis"],
+    "publisher": "Ali Hajjian",
+    "copyright": "© Ali Hajjian",
+    "category": "Utility",
+    "homepage": "https://github.com/w15800974-debug/vagoo",
+    "shortDescription": "Persian/English speech to text",
+    "longDescription": "Vagoo is a lightweight Persian/English dictation app powered by Gemini.",
+    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.ico"],
+    "linux": {
+      "deb": {
+        "depends": ["libasound2t64 | libasound2"],
+        "section": "utils",
+        "files": {
+          "/usr/lib/udev/rules.d/70-vagoo-uinput.rules": "linux/70-vagoo-uinput.rules",
+          "/usr/lib/modules-load.d/vagoo.conf": "linux/vagoo-modules.conf"
+        },
+        "postInstallScript": "linux/postinst.sh"
+      }
+    },
+    "windows": {
+      "webviewInstallMode": { "type": "downloadBootstrapper", "silent": true },
+      "nsis": {
+        "installMode": "currentUser",
+        "languages": ["Farsi", "English"],
+        "displayLanguageSelector": true
+      }
+    }
+  }
+}

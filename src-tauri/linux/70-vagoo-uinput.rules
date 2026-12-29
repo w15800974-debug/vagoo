@@ -1,0 +1,2 @@
+# Lets the user of the active local session create a virtual keyboard (used by Vagoo to paste text on Wayland).
+KERNEL=="uinput", SUBSYSTEM=="misc", TAG+="uaccess", OPTIONS+="static_node=uinput"
