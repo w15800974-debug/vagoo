@@ -40,7 +40,9 @@ jobs:
       - run: npm ci
       # tauri's compile-time macros need the built frontend.
       - run: npm run build
+      # The app's own test binary has no comctl32 manifest on Windows, so it only runs on Linux.
       - name: Unit tests
+        if: matrix.name == 'linux'
         run: cargo test --manifest-path src-tauri/Cargo.toml --workspace
       - name: End-to-end insertion tests (X11)
         if: matrix.name == 'linux'

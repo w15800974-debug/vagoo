@@ -99,7 +99,7 @@ fn win_target(name: &str, editable: bool) -> Target {
         "Add-Type -AssemblyName System.Windows.Forms; $out = '{}'; \
          $f = New-Object Windows.Forms.Form; $f.Text = 'vagoo test target'; $f.TopMost = $true; {control} \
          $c.Dock = 'Fill'; $f.Controls.Add($c); \
-         $f.add_Shown({{ $f.Activate(); $c.Focus(); [IO.File]::WriteAllText($out, '') }}); \
+         $f.add_Shown({{ $f.WindowState = 'Minimized'; $f.WindowState = 'Normal'; $f.Activate(); $c.Focus(); [IO.File]::WriteAllText($out, '') }}); \
          [Windows.Forms.Application]::Run($f)",
         output.display()
     );
