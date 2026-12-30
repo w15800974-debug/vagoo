@@ -21,6 +21,7 @@ export function Pill({ status }: { status: Status }) {
   const [copied, setCopied] = useState(false);
   const recording = status.phase === "recording";
   const live = [status.committed, status.interim].filter(Boolean).join(" ");
+  const warning = status.phase === "done" && !["درج شد", "آماده شد"].some((m) => status.message.startsWith(m));
   const body = status.phase === "done" ? status.text : recording && live ? live : status.message || "آماده‌ی ضبط";
 
   const down = (e: PointerEvent<HTMLDivElement>) => {
@@ -81,10 +82,10 @@ export function Pill({ status }: { status: Status }) {
         </div>
       </div>
       <div className="flex min-h-0 flex-1 flex-col justify-end overflow-hidden">
-        {status.phase === "done" && !["درج شد", "آماده شد"].some((m) => status.message.startsWith(m)) && (
+        {warning && (
           <p className="line-clamp-2 text-[11px] leading-5 text-amber-700 dark:text-amber-400">{status.message}</p>
         )}
-        <p dir="auto" className={cn("text-[13px] leading-6", status.phase === "error" ? "line-clamp-2 text-rose-600 dark:text-rose-400" : !recording && "line-clamp-2")}>
+        <p dir="auto" className={cn("text-[13px] leading-6", status.phase === "error" ? "line-clamp-2 text-rose-600 dark:text-rose-400" : !recording && (warning ? "line-clamp-1" : "line-clamp-2"))}>
           {body}
         </p>
       </div>

@@ -5446,13 +5446,12 @@ dependencies = [
 
 [[package]]
 name = "vagoo"
-version = "1.0.1"
+version = "1.1.0"
 dependencies = [
- "arboard",
  "base64 0.22.1",
  "cpal",
- "evdev",
  "futures-util",
+ "gdkx11",
  "gtk",
  "reqwest 0.12.28",
  "reqwest-websocket",
@@ -5466,7 +5465,18 @@ dependencies = [
  "tauri-plugin-opener",
  "tauri-plugin-single-instance",
  "tokio",
+ "vagoo-inject",
  "windows-sys 0.59.0",
+]
+
+[[package]]
+name = "vagoo-inject"
+version = "0.1.0"
+dependencies = [
+ "arboard",
+ "evdev",
+ "windows-sys 0.59.0",
+ "x11rb",
 ]
 
 [[package]]

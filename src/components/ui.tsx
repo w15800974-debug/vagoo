@@ -154,13 +154,24 @@ const keyName = (code: string) => {
   return null;
 };
 
+// Shortcuts that would fight with pasting, editing or switching the keyboard language.
+const RESERVED = new Set([
+  "Ctrl+A", "Ctrl+C", "Ctrl+V", "Ctrl+X", "Ctrl+Z", "Ctrl+Shift+V", "Ctrl+Insert", "Shift+Insert",
+  "Super+Space", "Shift+Super+Space", "Alt+Space",
+]);
+
 export function HotkeyInput({ value, onChange }: { value: string; onChange: (v: string) => void }) {
   const [listening, setListening] = useState(false);
+  const [rejected, setRejected] = useState("");
   return (
+    <>
     <button
       type="button"
       dir="ltr"
-      onClick={() => setListening(true)}
+      onClick={() => {
+        setRejected("");
+        setListening(true);
+      }}
       onBlur={() => setListening(false)}
       onKeyDown={(e) => {
         if (!listening) return;
@@ -170,7 +181,10 @@ export function HotkeyInput({ value, onChange }: { value: string; onChange: (v: 
         const mods = [e.ctrlKey && "Ctrl", e.altKey && "Alt", e.shiftKey && "Shift", e.metaKey && "Super"].filter(Boolean);
         // A bare letter would hijack normal typing.
         if (key && (mods.some((m) => m !== "Shift") || /^F\d/.test(key) || key === "Pause")) {
-          onChange([...mods, key].join("+"));
+          const combo = [...mods, key].join("+");
+          if (RESERVED.has(combo)) return setRejected(combo);
+          onChange(combo);
+          setRejected("");
           setListening(false);
         }
       }}
@@ -178,5 +192,11 @@ export function HotkeyInput({ value, onChange }: { value: string; onChange: (v: 
     >
       {listening ? "کلیدهای ترکیبی را بزنید… (Esc برای لغو)" : value}
     </button>
+    {rejected && (
+      <p role="alert" className="mt-1.5 text-xs leading-6 text-amber-700 dark:text-amber-400">
+        <span dir="ltr">{rejected}</span> برای کپی/چسباندن یا تغییر زبان کیبورد استفاده می‌شود؛ ترکیب دیگری بزنید.
+      </p>
+    )}
+    </>
   );
 }

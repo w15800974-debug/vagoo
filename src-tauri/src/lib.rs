@@ -1,7 +1,6 @@
 mod audio;
 mod cleanup;
 mod gemini;
-mod inject;
 mod platform;
 mod session;
 mod settings;
@@ -15,6 +14,7 @@ use tauri::{AppHandle, Emitter, Manager, State, WindowEvent};
 use tauri_plugin_autostart::ManagerExt as _;
 use tauri_plugin_dialog::DialogExt as _;
 use tauri_plugin_opener::OpenerExt as _;
+use vagoo_inject as inject;
 
 pub fn show_main(app: &AppHandle) {
     let handle = app.clone();
@@ -71,18 +71,22 @@ fn apply_theme(app: &AppHandle, theme: &str) {
 
 /// Saves settings; returns a warning when the shortcut or autostart could not be applied.
 #[tauri::command]
-fn save_settings(app: AppHandle, shared: State<Shared>, settings: Settings) -> Result<String, String> {
+fn save_settings(app: AppHandle, shared: State<Shared>, mut settings: Settings) -> Result<String, String> {
     let old = {
         let mut inner = shared.lock();
         std::mem::replace(&mut inner.settings, settings.clone())
     };
-    settings::save(&shared.settings_path, &settings)?;
     let mut warning = String::new();
     if old.hotkey != settings.hotkey {
         if let Err(e) = apply_hotkey(&app, &settings.hotkey) {
-            warning = e;
+            // Never leave the user without a shortcut: go back to the one that worked.
+            warning = format!("{e} — میانبر قبلی ({}) حفظ شد.", old.hotkey);
+            settings.hotkey = old.hotkey.clone();
+            shared.lock().settings.hotkey = old.hotkey.clone();
+            let _ = apply_hotkey(&app, &old.hotkey);
         }
     }
+    settings::save(&shared.settings_path, &settings)?;
     if old.autostart != settings.autostart {
         let auto = app.autolaunch();
         let r = if settings.autostart { auto.enable() } else { auto.disable() };
@@ -265,8 +269,9 @@ pub fn run() {
     #[cfg(target_os = "linux")]
     {
         // Under XWayland GNOME honours always-on-top, window positioning and no-focus hints.
+        // (Not through GDK_BACKEND: browsers opened by us would inherit it.)
         if std::env::var_os("DISPLAY").is_some() {
-            std::env::set_var("GDK_BACKEND", "x11");
+            gtk::gdk::set_allowed_backends("x11");
         }
         std::env::set_var("WEBKIT_DISABLE_DMABUF_RENDERER", "1");
     }
@@ -287,7 +292,8 @@ pub fn run() {
             let dir = app.path().app_config_dir()?;
             let settings_path = dir.join("settings.json");
             let history_path = dir.join("history.json");
-            let loaded: Settings = settings::load(&settings_path);
+            let mut loaded: Settings = settings::load(&settings_path);
+            loaded.migrate();
             let history: Vec<HistoryItem> = settings::load(&history_path);
             let hotkey = loaded.hotkey.clone();
             apply_theme(app.handle(), &loaded.theme);

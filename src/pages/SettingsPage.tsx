@@ -61,10 +61,10 @@ export function SettingsPage({ snap, update }: { snap: Snapshot; update: (p: Par
         <Toggle checked={s.autoInsert} onChange={(autoInsert) => update({ autoInsert }, true)} label="درج خودکار در پنجره‌ی فعال" />
         {snap.platform === "windows" ? (
           <Field label="روش درج">
-            <Select value={s.insertMode} onChange={(v) => update({ insertMode: v as Settings["insertMode"] }, true)} options={[{ value: "type", label: "تایپ مستقیم (مستقل از زبان کیبورد)" }, { value: "paste", label: "کلیپ‌بورد + Ctrl+V (مناسب متن‌های بلند)" }]} />
+            <Select value={s.insertMode} onChange={(v) => update({ insertMode: v as Settings["insertMode"] }, true)} options={[{ value: "paste", label: "چسباندن از کلیپ‌بورد (پیشنهادی)" }, { value: "type", label: "تایپ مستقیم (بدون استفاده از کلیپ‌بورد)" }]} />
           </Field>
         ) : (
-          <p className="text-xs leading-6 text-zinc-500">در لینوکس متن از طریق کلیپ‌بورد و Shift+Insert درج می‌شود (بدون وابستگی به زبان کیبورد) و کلیپ‌بورد قبلی برمی‌گردد.</p>
+          <p className="text-xs leading-6 text-zinc-500">در لینوکس متن از طریق کلیپ‌بورد و Shift+Insert درج می‌شود (بدون وابستگی به زبان کیبورد). کلیپ‌بورد قبلی فقط وقتی برمی‌گردد که برنامه‌ی مقصد متن را دریافت کرده باشد.</p>
         )}
         {!keyboard && (
           <div className="rounded-xl bg-amber-100 p-3 text-xs leading-6 text-amber-900 dark:bg-amber-950 dark:text-amber-200">

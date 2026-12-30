@@ -26,6 +26,11 @@ pub fn configure_pill(pill: &WebviewWindow) {
         w.set_skip_pager_hint(true);
         w.set_type_hint(gtk::gdk::WindowTypeHint::Utility);
         w.stick();
+        // Without this, clicking the pill takes the focus away from the target window.
+        w.realize();
+        if let Some(Ok(x)) = w.window().map(|g| g.downcast::<gdkx11::X11Window>()) {
+            vagoo_inject::never_focus(x.xid() as u32);
+        }
     }
 }
 

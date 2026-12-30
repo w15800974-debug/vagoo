@@ -36,8 +36,18 @@ jobs:
         if: matrix.name == 'linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev libasound2-dev libssl-dev
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev libasound2-dev libssl-dev xvfb xterm openbox dbus-x11 python3-gi gir1.2-gtk-3.0
       - run: npm ci
+      # tauri's compile-time macros need the built frontend.
+      - run: npm run build
+      - name: Unit tests
+        run: cargo test --manifest-path src-tauri/Cargo.toml --workspace
+      - name: End-to-end insertion tests (X11)
+        if: matrix.name == 'linux'
+        run: xvfb-run -a dbus-run-session -- sh -c 'openbox >/dev/null 2>&1 & sleep 2; cargo test --manifest-path src-tauri/Cargo.toml -p vagoo-inject -- --ignored --test-threads=1'
+      - name: End-to-end insertion tests (Windows)
+        if: matrix.name == 'windows'
+        run: cargo test --manifest-path src-tauri/Cargo.toml -p vagoo-inject -- --ignored --test-threads=1
       - run: npx tauri build --bundles ${{ matrix.bundles }}
       - name: Collect Linux package
         if: matrix.name == 'linux'

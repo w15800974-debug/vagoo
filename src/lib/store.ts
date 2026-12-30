@@ -46,13 +46,17 @@ export function useBackend() {
     const settings = pending.current;
     if (!settings) return;
     window.clearTimeout(timer.current);
+    let message = "";
     try {
-      setWarning(await call<string>("save_settings", { settings }));
+      message = await call<string>("save_settings", { settings });
     } catch (e) {
-      setWarning(String(e));
+      message = String(e);
     }
     if (pending.current === settings) pending.current = null;
-  }, []);
+    // The backend may have kept an older value (a shortcut that could not be registered).
+    if (message) await refresh();
+    setWarning(message);
+  }, [refresh]);
 
   /** Optimistic update; text fields are saved after a short pause. */
   const update = useCallback(

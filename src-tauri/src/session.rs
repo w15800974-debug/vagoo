@@ -1,11 +1,12 @@
 //! Recording state machine. Lives entirely in Rust so it keeps working while windows are hidden.
 use crate::settings::{self, HistoryItem, Settings};
-use crate::{audio, cleanup, gemini, inject, platform};
+use crate::{audio, cleanup, gemini, platform};
 use serde::Serialize;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use tauri::{AppHandle, Emitter, Manager};
+use vagoo_inject as inject;
 
 #[derive(Serialize, Clone, Default)]
 #[serde(rename_all = "camelCase")]
@@ -26,7 +27,8 @@ pub struct Inner {
     pub history: Vec<HistoryItem>,
     pub status: Status,
     recorder: Option<audio::Recorder>,
-    cancelled: bool,
+    /// Last shortcut / button press, to swallow accidental double triggers.
+    toggled: Option<std::time::Instant>,
     /// Increments for every new job so stale timers and tasks become no-ops.
     generation: u64,
     pub drag: Option<(f64, f64)>,
@@ -115,7 +117,17 @@ fn fail(app: &AppHandle, generation: u64, message: String) {
 }
 
 pub fn toggle(app: &AppHandle) {
-    let phase = app.state::<Shared>().lock().status.phase.clone();
+    let phase = {
+        let shared = app.state::<Shared>();
+        let mut inner = shared.lock();
+        let now = std::time::Instant::now();
+        if inner.toggled.is_some_and(|last| now.duration_since(last) < Duration::from_millis(300)) {
+            return;
+        }
+        inner.toggled = Some(now);
+        inner.status.phase.clone()
+    };
+    inject::note_trigger();
     match phase.as_str() {
         "recording" => stop(app),
         "processing" => {}
@@ -144,7 +156,6 @@ pub fn cancel(app: &AppHandle) {
     let recorder = {
         let shared = app.state::<Shared>();
         let mut inner = shared.lock();
-        inner.cancelled = true;
         inner.generation += 1;
         inner.recorder.take()
     };
@@ -163,7 +174,6 @@ pub fn start(app: &AppHandle) {
             return;
         }
         inner.generation += 1;
-        inner.cancelled = false;
         // Claim the state immediately so a double key press cannot start twice.
         inner.status.phase = "recording".into();
         (inner.settings.clone(), inner.generation)
@@ -215,6 +225,9 @@ pub fn start(app: &AppHandle) {
             }
             Ok(Err(e)) => return fail(&app, generation, e),
             Err(e) => return fail(&app, generation, e.to_string()),
+        }
+        if app.state::<Shared>().lock().generation != generation {
+            return; // cancelled while the microphone was opening
         }
         if settings.auto_insert {
             tauri::async_runtime::spawn_blocking(inject::prepare);
@@ -307,19 +320,34 @@ async fn finish(app: &AppHandle, generation: u64, raw: String, source: &str, may
 
     let main_focused = app
         .get_webview_window("main")
-        .and_then(|w| w.is_focused().ok())
-        .unwrap_or(false);
+        .is_some_and(|w| w.is_visible().unwrap_or(false) && w.is_focused().unwrap_or(false));
     let mut message = "آماده شد".to_string();
-    if may_insert && settings.auto_insert && !main_focused {
+    // Set when the text could not be inserted and the user has to paste it.
+    let mut not_inserted = false;
+    if may_insert && settings.auto_insert {
         let (t, mode) = (text.clone(), settings.insert_mode.clone());
-        match tauri::async_runtime::spawn_blocking(move || inject::insert(&t, &mode)).await {
-            Ok(Ok(())) => message = "درج شد".into(),
-            Ok(Err(e)) => message = e,
-            Err(e) => message = e.to_string(),
+        let inserted = tauri::async_runtime::spawn_blocking(move || {
+            if main_focused {
+                // Nothing to type into: our own window is in front.
+                inject::copy(&t)?;
+                return Err("پنجره‌ی واگو فعال بود. متن در کلیپ‌بورد است؛ خودتان بچسبانید.".to_string());
+            }
+            let method = if mode == "type" { inject::Method::Type } else { inject::Method::Paste };
+            inject::insert(&t, method)
+        })
+        .await
+        .unwrap_or_else(|e| Err(e.to_string()));
+        match inserted {
+            Ok(()) => message = "درج شد".into(),
+            Err(e) => {
+                message = e;
+                not_inserted = true;
+            }
         }
     }
     let has_note = !note.is_empty();
-    if has_note {
+    // A failed insertion is the more important thing to tell.
+    if has_note && !not_inserted {
         message = note;
     }
     let changed = raw != text;
@@ -331,7 +359,11 @@ async fn finish(app: &AppHandle, generation: u64, raw: String, source: &str, may
         s.raw = raw;
         s.text = text;
     });
-    hide_later(app, generation, Duration::from_secs(if has_note || changed { 7 } else { 3 }));
+    if not_inserted {
+        show_pill(app);
+    }
+    let seconds = if not_inserted { 12 } else if has_note || changed { 7 } else { 3 };
+    hide_later(app, generation, Duration::from_secs(seconds));
 }
 
 /// Transcribes an audio file chosen by the user (never auto-inserted).

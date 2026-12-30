@@ -1,11 +1,14 @@
 [package]
 name = "vagoo"
-version = "1.0.1"
+version = "1.1.0"
 description = "Vagoo - Persian/English speech to text"
 authors = ["Ali Hajjian"]
 license = "MIT"
 repository = "https://github.com/w15800974-debug/vagoo"
 edition = "2021"
+
+[workspace]
+members = ["inject"]
 
 [lib]
 name = "vagoo_lib"
@@ -29,11 +32,11 @@ reqwest = { version = "0.12", features = ["json", "socks"] }
 reqwest-websocket = "0.5"
 base64 = "0.22"
 cpal = "0.15"
-arboard = "3"
+vagoo-inject = { path = "inject" }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 gtk = "0.18"
-evdev = "0.12"
+gdkx11 = "0.18"
 
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_UI_WindowsAndMessaging", "Win32_UI_Input_KeyboardAndMouse"] }

@@ -7,7 +7,7 @@ pub struct Settings {
     pub api_key: String,
     pub proxy: String,
     pub hotkey: String,
-    /// "type" (Unicode keystrokes, Windows only) or "paste"
+    /// "paste" (clipboard, default) or "type" (Unicode keystrokes, Windows only)
     pub insert_mode: String,
     pub auto_insert: bool,
     pub fix_terms: bool,
@@ -24,6 +24,21 @@ pub struct Settings {
     pub thinking: String,
     pub autostart: bool,
     pub onboarded: bool,
+    /// Format of the saved file; 0 = written by 1.0.x.
+    #[serde(default)]
+    pub version: u32,
+}
+
+const VERSION: u32 = 1;
+
+impl Settings {
+    /// 1.0.x saved "type" as the Windows default; typing was unreliable, so move to pasting once.
+    pub fn migrate(&mut self) {
+        if self.version < VERSION {
+            self.insert_mode = "paste".into();
+            self.version = VERSION;
+        }
+    }
 }
 
 impl Default for Settings {
@@ -32,7 +47,7 @@ impl Default for Settings {
             api_key: String::new(),
             proxy: String::new(),
             hotkey: "Ctrl+Alt+Space".into(),
-            insert_mode: if cfg!(windows) { "type".into() } else { "paste".into() },
+            insert_mode: "paste".into(),
             auto_insert: true,
             fix_terms: true,
             tidy: false,
@@ -47,6 +62,7 @@ impl Default for Settings {
             thinking: "default".into(),
             autostart: false,
             onboarded: false,
+            version: VERSION,
         }
     }
 }
@@ -84,4 +100,22 @@ pub fn save<T: Serialize>(path: &PathBuf, value: &T) -> Result<(), String> {
     }
     std::io::Write::write_all(&mut options.open(&tmp).map_err(err)?, &data).map_err(err)?;
     fs::rename(&tmp, path).map_err(err)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Settings;
+
+    #[test]
+    fn old_files_move_to_paste_once_and_keep_later_choices() {
+        let mut old: Settings = serde_json::from_str(r#"{"insertMode":"type","hotkey":"F9"}"#).unwrap();
+        assert_eq!(old.version, 0);
+        old.migrate();
+        assert_eq!((old.insert_mode.as_str(), old.hotkey.as_str()), ("paste", "F9"));
+
+        old.insert_mode = "type".into();
+        let mut reloaded: Settings = serde_json::from_slice(&serde_json::to_vec(&old).unwrap()).unwrap();
+        reloaded.migrate();
+        assert_eq!(reloaded.insert_mode, "type");
+    }
 }

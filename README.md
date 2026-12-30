@@ -12,9 +12,9 @@
 
 | سیستم | دانلود مستقیم |
 |---|---|
-| اوبونتو (`.deb`) | [Vagoo_1.0.1_amd64.deb](https://github.com/w15800974-debug/vagoo/releases/download/v1.0.1/Vagoo_1.0.1_amd64.deb) |
-| ویندوز — نصاب | [Vagoo_1.0.1_x64-setup.exe](https://github.com/w15800974-debug/vagoo/releases/download/v1.0.1/Vagoo_1.0.1_x64-setup.exe) |
-| ویندوز — پرتابل | [Vagoo_1.0.1_x64-portable.zip](https://github.com/w15800974-debug/vagoo/releases/download/v1.0.1/Vagoo_1.0.1_x64-portable.zip) |
+| اوبونتو (`.deb`) | [Vagoo_1.1.0_amd64.deb](https://github.com/w15800974-debug/vagoo/releases/download/v1.1.0/Vagoo_1.1.0_amd64.deb) |
+| ویندوز — نصاب | [Vagoo_1.1.0_x64-setup.exe](https://github.com/w15800974-debug/vagoo/releases/download/v1.1.0/Vagoo_1.1.0_x64-setup.exe) |
+| ویندوز — پرتابل | [Vagoo_1.1.0_x64-portable.zip](https://github.com/w15800974-debug/vagoo/releases/download/v1.1.0/Vagoo_1.1.0_x64-portable.zip) |
 
 ## امکانات
 
@@ -35,19 +35,25 @@
 
 فایل‌ها امضای دیجیتال پولی ندارند، بنابراین ممکن است پیام «Windows protected your PC» ببینید. روی **More info** و سپس **Run anyway** بزنید. برای اطمینان می‌توانید هش فایل را با `SHA256SUMS.txt` مقایسه کنید. نسخه‌ی پرتابل به WebView2 نیاز دارد (روی ویندوز ۱۱ و ویندوز ۱۰ به‌روز نصب است). تنظیمات نسخه‌ی پرتابل هم در `%APPDATA%` ذخیره می‌شود.
 
-تایپ در پنجره‌هایی که با دسترسی Administrator اجرا شده‌اند به دلیل محدودیت ویندوز ممکن نیست؛ متن در کلیپ‌بورد می‌ماند.
+درج متن به‌صورت پیش‌فرض با کلیپ‌بورد + `Ctrl+V` است (در Git Bash و PuTTY با `Shift+Insert`)؛ «تایپ مستقیم» هم در تنظیمات هست.
+
+درج در پنجره‌هایی که با دسترسی Administrator اجرا شده‌اند به دلیل محدودیت ویندوز ممکن نیست؛ متن در کلیپ‌بورد می‌ماند.
+
+## وقتی درج انجام نشود
+
+کلیپ‌بورد قبلی شما فقط زمانی برمی‌گردد که برنامه‌ی مقصد متن را **واقعاً خوانده باشد**. در غیر این صورت (مکان‌نما خارج از کادر متن، پنجره‌ی ادمین و…) متن دیکته‌شده در کلیپ‌بورد می‌ماند، پنجره‌ی شناور خبر می‌دهد و متن در تاریخچه هم هست.
 
 ## اوبونتو و Wayland
 
 ```bash
-sudo apt install ./Vagoo_1.0.1_amd64.deb
+sudo apt install ./Vagoo_1.1.0_amd64.deb
 ```
 
 پس از نصب یک بار خروج و ورود کنید. نکته‌های فنی:
 
 - **میانبر:** در GNOME به‌صورت Custom Shortcut سیستم ثبت می‌شود (دستور `vagoo --toggle`). در دسکتاپ‌های Wayland غیر از GNOME همین دستور را دستی به یک میانبر بدهید.
 - **پنجره‌ی شناور:** برنامه روی XWayland اجرا می‌شود تا «همیشه‌رو» و جابه‌جایی پنجره در GNOME کار کند.
-- **درج متن:** کلیپ‌بورد + `Shift+Insert` با یک کیبورد مجازی (`uinput`)؛ به زبان کیبورد وابسته نیست.
+- **درج متن:** کلیپ‌بورد + `Shift+Insert`؛ به زبان کیبورد وابسته نیست. در Wayland کلید با کیبورد مجازی (`uinput`) و در نشست X11 با XTEST ارسال می‌شود.
 - **نکته‌ی امنیتی:** بسته یک قانون udev نصب می‌کند که به کاربرِ نشست فعال اجازه‌ی استفاده از `/dev/uinput` می‌دهد؛ یعنی برنامه‌های همان کاربر هم می‌توانند ورودی کیبورد شبیه‌سازی کنند. اگر نمی‌خواهید، فایل `/usr/lib/udev/rules.d/70-vagoo-uinput.rules` را حذف کنید (متن فقط کپی می‌شود).
 
 ## حریم خصوصی
@@ -62,6 +68,10 @@ sudo apt install ./Vagoo_1.0.1_amd64.deb
 npm ci
 npx tauri dev     # run
 npx tauri build   # package
+
+# tests (the ignored ones drive real windows, the keyboard and the clipboard)
+cargo test --manifest-path src-tauri/Cargo.toml --workspace
+cargo test --manifest-path src-tauri/Cargo.toml -p vagoo-inject -- --ignored --test-threads=1
 ```
 
 Stack: Tauri 2 (Rust) · React · Vite · Tailwind CSS

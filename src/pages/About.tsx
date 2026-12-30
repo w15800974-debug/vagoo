@@ -9,7 +9,7 @@ export function About() {
     <Card className="text-center">
       <img src={logo} alt="" className="mx-auto size-24" />
       <h1 className="text-2xl font-black">واگو <span dir="ltr">(Vagoo)</span></h1>
-      <p className="text-sm text-zinc-500">نسخه‌ی ۱.۰.۱ — گفتار شما، نوشته می‌شود.</p>
+      <p className="text-sm text-zinc-500">نسخه‌ی ۱.۱.۰ — گفتار شما، نوشته می‌شود.</p>
       <p>سازنده: <b>علی حاجیان (Ali Hajjian)</b></p>
       <p>
         <a
